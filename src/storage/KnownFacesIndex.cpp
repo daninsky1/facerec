@@ -10,19 +10,23 @@ const std::vector<KnownFace>& KnownFacesIndex::faces() const {
   return faces_;
 }
 
-std::pair<std::string, double> KnownFacesIndex::bestMatch(const face::FaceEmbedding& embedding,
-                                                          double threshold) const {
-  std::string bestName = "Unknown";
-  double bestScore = threshold;
+MatchResult KnownFacesIndex::bestMatch(const face::FaceEmbedding& embedding,
+                                       double threshold) const {
+  MatchResult result;
+  double bestScore = -1.0;
   for (const auto& known : faces_) {
     const double score = face::cosineSimilarity(embedding, known.embedding);
-    if (score >= bestScore) {
+    if (score > bestScore) {
       bestScore = score;
-      bestName = known.personName;
+      result.bestCandidateName = known.personName;
+      result.bestSimilarity = score;
     }
   }
-  if (bestName == "Unknown") return {"Unknown", 0.0};
-  return {bestName, bestScore};
+  if (bestScore >= threshold) {
+    result.matched = true;
+    result.matchedName = result.bestCandidateName;
+  }
+  return result;
 }
 
 }  // namespace facerec::storage

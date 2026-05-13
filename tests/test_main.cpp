@@ -3,6 +3,7 @@
 #include "face/DetectedFace.hpp"
 #include "face/Embedding.hpp"
 #include "metadata/MwgXmpWriter.hpp"
+#include "storage/KnownFacesIndex.hpp"
 #include "storage/ManifestWriter.hpp"
 
 #include <cmath>
@@ -117,6 +118,16 @@ void testTagInputAndDefaultOutput() {
   require(options.output == "photo-output.jpg", "default file output");
 }
 
+void testKnownFacesBestCandidateBelowThreshold() {
+  facerec::storage::KnownFacesIndex index;
+  index.add({"Daniel", "daniel.jpg", {{1.0F, 0.0F}}});
+  const auto result = index.bestMatch({{0.5F, 0.8660254F}}, 0.65);
+  require(!result.matched, "below-threshold candidate should not match");
+  require(result.matchedName == "Unknown", "below-threshold matched name");
+  require(result.bestCandidateName == "Daniel", "below-threshold best candidate");
+  requireNear(result.bestSimilarity, 0.5, 1e-6, "below-threshold best score");
+}
+
 }  // namespace
 
 int main() {
@@ -130,6 +141,7 @@ int main() {
     testExtractRejectsApply();
     testExtractAcceptsPathValue();
     testTagInputAndDefaultOutput();
+    testKnownFacesBestCandidateBelowThreshold();
   } catch (const std::exception& ex) {
     std::cerr << "test failed: " << ex.what() << '\n';
     return 1;

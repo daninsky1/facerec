@@ -79,7 +79,10 @@ std::filesystem::path outputForImage(const std::filesystem::path& image,
 
 struct Match {
   std::string name;
+  std::string bestCandidateName;
   double similarity = 0.0;
+  bool matched = false;
+  bool hasCandidate = false;
   face::BoundingBox normalizedBox;
 };
 
@@ -99,8 +102,15 @@ std::vector<Match> matchImage(const std::filesystem::path& imagePath,
     const auto embedding = recognizer.embedFace(imagePath, detected.boxPixels, options.alignFaces);
     const auto alignedEmbedding = recognizer.embedDetectedFace(imagePath, detected);
     const auto& comparable = alignedEmbedding.values.empty() ? embedding : alignedEmbedding;
-    const auto [name, score] = known.bestMatch(comparable, options.similarityThreshold);
-    matches.push_back({name, score, detected.boxPixels.normalized(imageSize)});
+    const auto result = known.bestMatch(comparable, options.similarityThreshold);
+    matches.push_back({
+        result.matchedName,
+        result.bestCandidateName,
+        result.bestSimilarity,
+        result.matched,
+        result.bestCandidateName != "Unknown",
+        detected.boxPixels.normalized(imageSize),
+    });
   }
   return matches;
 }
@@ -111,10 +121,13 @@ void printMatches(const std::filesystem::path& imagePath, const std::vector<Matc
   for (size_t i = 0; i < matches.size(); ++i) {
     const auto& match = matches[i];
     std::cout << (i + 1) << ". " << match.name << '\n';
-    if (match.name == "Unknown") {
+    if (!match.hasCandidate) {
       std::cout << "   similarity: n/a\n";
     } else {
       std::cout << "   similarity: " << std::fixed << std::setprecision(2) << match.similarity << '\n';
+      if (!match.matched) {
+        std::cout << "   best candidate: " << match.bestCandidateName << '\n';
+      }
     }
     std::cout << "   box: x=" << std::fixed << std::setprecision(3) << match.normalizedBox.x
               << " y=" << match.normalizedBox.y
