@@ -14,10 +14,8 @@
 #include <sstream>
 #include <stdexcept>
 
-#if FACEREC_HAVE_OPENCV
 #include <opencv2/imgcodecs.hpp>
 #include <opencv2/imgproc.hpp>
-#endif
 
 namespace facerec::workflows {
 namespace {
@@ -40,7 +38,6 @@ std::string cropFileName(const std::filesystem::path& source, size_t faceIndex) 
 
 bool saveCrop(const std::filesystem::path& source, const facerec::face::BoundingBox& box,
               const std::filesystem::path& output, bool force) {
-#if FACEREC_HAVE_OPENCV
   if (std::filesystem::exists(output) && !force) {
     throw std::runtime_error("refusing to overwrite crop without --force: " + output.string());
   }
@@ -54,12 +51,6 @@ bool saveCrop(const std::filesystem::path& source, const facerec::face::Bounding
   if (roi.empty()) return false;
   facerec::utils::ensureDirectory(output.parent_path());
   return cv::imwrite(output.string(), image(roi));
-#else
-  (void)source;
-  (void)box;
-  (void)output;
-  return false;
-#endif
 }
 
 }  // namespace

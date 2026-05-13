@@ -57,6 +57,9 @@ Options parseArgs(int argc, char** argv) {
 
   if (options.help) return options;
   if (options.known.empty()) throw std::runtime_error("--known is required");
+  if (options.extract && options.apply) {
+    throw std::runtime_error("--apply is only valid for the tag workflow; do not use it with --extract");
+  }
   if (options.extract && options.input.empty()) throw std::runtime_error("--extract requires --input");
   if (!options.extract && options.image.empty()) throw std::runtime_error("tag workflow requires --image");
   if (options.apply && !options.sidecar && options.output.empty()) {

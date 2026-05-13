@@ -1,3 +1,4 @@
+#include "cli/Args.hpp"
 #include "clustering/GreedyClusterer.hpp"
 #include "face/DetectedFace.hpp"
 #include "face/Embedding.hpp"
@@ -8,6 +9,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -84,6 +86,18 @@ void testMwgCoordinateConversion() {
   requireNear(area.height, 0.3, 1e-9, "mwg height");
 }
 
+void testExtractRejectsApply() {
+  std::vector<const char*> argv = {
+      "facerec", "--extract", "--apply", "--input", "photos", "--known", "known"};
+  bool rejected = false;
+  try {
+    facerec::cli::parseArgs(static_cast<int>(argv.size()), const_cast<char**>(argv.data()));
+  } catch (const std::runtime_error& ex) {
+    rejected = std::string(ex.what()).find("--apply is only valid") != std::string::npos;
+  }
+  require(rejected, "extract should reject apply");
+}
+
 }  // namespace
 
 int main() {
@@ -94,6 +108,7 @@ int main() {
     testManifestGeneration();
     testCosineSimilarity();
     testMwgCoordinateConversion();
+    testExtractRejectsApply();
   } catch (const std::exception& ex) {
     std::cerr << "test failed: " << ex.what() << '\n';
     return 1;

@@ -2,56 +2,67 @@
 
 #include "utils/Hash.hpp"
 
+#include <algorithm>
+#include <cmath>
 #include <stdexcept>
 
-#if FACEREC_HAVE_OPENCV
 #include <opencv2/imgcodecs.hpp>
+#include <opencv2/imgproc.hpp>
 #include <opencv2/objdetect.hpp>
-#endif
 
 namespace facerec::face {
+namespace {
+
+cv::Mat resizedForDetection(const cv::Mat& image, double& scale) {
+  constexpr double kMaxDetectionSide = 1280.0;
+  const auto longest = static_cast<double>(std::max(image.cols, image.rows));
+  if (longest <= kMaxDetectionSide) {
+    scale = 1.0;
+    return image;
+  }
+  scale = kMaxDetectionSide / longest;
+  cv::Mat resized;
+  cv::resize(image, resized, cv::Size(), scale, scale, cv::INTER_AREA);
+  return resized;
+}
+
+}  // namespace
 
 OpenCvFaceDetector::OpenCvFaceDetector(std::filesystem::path modelPath)
     : modelPath_(std::move(modelPath)) {}
 
 std::vector<DetectedFace> OpenCvFaceDetector::detect(const std::filesystem::path& imagePath,
                                                      int minFaceSize) {
-#if FACEREC_HAVE_OPENCV
   const cv::Mat image = cv::imread(imagePath.string());
   if (image.empty()) return {};
 
   std::vector<DetectedFace> faces;
   if (!modelPath_.empty()) {
-    cv::FaceDetectorYN detector = cv::FaceDetectorYN::create(modelPath_.string(), "", image.size());
+    double scale = 1.0;
+    const cv::Mat detectionImage = resizedForDetection(image, scale);
+    const auto detector = cv::FaceDetectorYN::create(modelPath_.string(), "", detectionImage.size(),
+                                                     0.6F, 0.3F, 5000);
     cv::Mat detections;
-    detector.detect(image, detections);
+    detector->detect(detectionImage, detections);
     for (int i = 0; i < detections.rows; ++i) {
       const float* row = detections.ptr<float>(i);
-      const double w = row[2];
-      const double h = row[3];
+      const double x = row[0] / scale;
+      const double y = row[1] / scale;
+      const double w = row[2] / scale;
+      const double h = row[3] / scale;
       if (w < minFaceSize || h < minFaceSize) continue;
-      faces.push_back({{row[0], row[1], w, h}, row[14], {}});
+      faces.push_back({{x, y, w, h}, row[14], {}});
     }
     return faces;
   }
 
   return faces;
-#else
-  (void)imagePath;
-  (void)minFaceSize;
-  return {};
-#endif
 }
 
 ImageSize OpenCvFaceDetector::imageSize(const std::filesystem::path& imagePath) {
-#if FACEREC_HAVE_OPENCV
   const cv::Mat image = cv::imread(imagePath.string());
   if (image.empty()) return {};
   return {image.cols, image.rows};
-#else
-  (void)imagePath;
-  return {};
-#endif
 }
 
 std::string OpenCvFaceDetector::modelName() const {

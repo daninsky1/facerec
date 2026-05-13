@@ -8,7 +8,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-find_package(OpenCV QUIET COMPONENTS core imgcodecs imgproc objdetect dnn)
+find_package(OpenCV REQUIRED COMPONENTS core imgcodecs imgproc objdetect dnn)
 
 add_library(facerec_lib
   src/cli/Args.cpp
@@ -28,12 +28,7 @@ add_library(facerec_lib
 
 target_include_directories(facerec_lib PUBLIC src)
 
-if(OpenCV_FOUND)
-  target_compile_definitions(facerec_lib PUBLIC FACEREC_HAVE_OPENCV=1)
-  target_link_libraries(facerec_lib PUBLIC ${OpenCV_LIBS})
-else()
-  target_compile_definitions(facerec_lib PUBLIC FACEREC_HAVE_OPENCV=0)
-endif()
+target_link_libraries(facerec_lib PUBLIC ${OpenCV_LIBS})
 
 add_executable(facerec src/main.cpp)
 target_link_libraries(facerec PRIVATE facerec_lib)

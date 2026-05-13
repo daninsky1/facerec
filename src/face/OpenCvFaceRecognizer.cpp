@@ -5,11 +5,9 @@
 #include <array>
 #include <cmath>
 
-#if FACEREC_HAVE_OPENCV
 #include <opencv2/imgcodecs.hpp>
 #include <opencv2/imgproc.hpp>
 #include <opencv2/objdetect.hpp>
-#endif
 
 namespace facerec::face {
 
@@ -20,7 +18,6 @@ FaceEmbedding OpenCvFaceRecognizer::embedFace(const std::filesystem::path& image
                                               const BoundingBox& faceBox,
                                               bool alignFaces) {
   (void)alignFaces;
-#if FACEREC_HAVE_OPENCV
   const cv::Mat image = cv::imread(imagePath.string());
   if (image.empty()) return {};
   const auto box = faceBox.clamped({image.cols, image.rows});
@@ -53,11 +50,6 @@ FaceEmbedding OpenCvFaceRecognizer::embedFace(const std::filesystem::path& image
       static_cast<float>(mean[0]), static_cast<float>(mean[1]), static_cast<float>(mean[2]),
       static_cast<float>(stddev[0]), static_cast<float>(stddev[1]), static_cast<float>(stddev[2])};
   return embedding;
-#else
-  (void)imagePath;
-  (void)faceBox;
-  return {};
-#endif
 }
 
 std::string OpenCvFaceRecognizer::modelName() const {

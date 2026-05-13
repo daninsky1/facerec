@@ -15,7 +15,12 @@ cmake --build build
 ctest --test-dir build
 ```
 
-OpenCV is optional at configure time. With OpenCV available, the project uses it for image loading/cropping and the backend boundary. Without OpenCV, tests and the CLI still build, but no faces are detected.
+OpenCV is required at configure time. If CMake cannot find it, install OpenCV development files or pass `OpenCV_DIR` explicitly:
+
+```bash
+cmake -S . -B build -DOpenCV_DIR=/path/to/opencv/lib/cmake/opencv4
+cmake --build build
+```
 
 ## Extract
 
@@ -89,7 +94,7 @@ When writing into an image, `facerec` copies the input to `--output` unless targ
 
 ## Current Backend Status
 
-This first implementation provides the CLI, filesystem safety, deterministic clustering, manifest writing, MWG sidecar generation, and backend interfaces. When OpenCV is available, `--detector-model` is loaded through `cv::FaceDetectorYN` and `--recognizer-model` is loaded through `cv::FaceRecognizerSF`, which fits YuNet plus SFace-style OpenCV models. If OpenCV is not available at build time, the CLI still builds but detection returns no faces.
+This first implementation provides the CLI, filesystem safety, deterministic clustering, manifest writing, MWG sidecar generation, and backend interfaces. `--detector-model` is loaded through `cv::FaceDetectorYN` and `--recognizer-model` is loaded through `cv::FaceRecognizerSF`, which fits YuNet plus SFace-style OpenCV models.
 
 ## TODO
 
