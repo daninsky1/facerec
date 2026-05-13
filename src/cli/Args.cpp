@@ -1,0 +1,89 @@
+#include "cli/Args.hpp"
+
+#include <stdexcept>
+#include <string_view>
+#include <unordered_set>
+
+namespace facerec::cli {
+namespace {
+
+bool needsValue(std::string_view arg) {
+  static const std::unordered_set<std::string_view> names = {
+      "--input", "--image", "--known", "--output", "--min-face-size",
+      "--similarity-threshold", "--detector-model", "--recognizer-model",
+      "--backend", "--cache", "--padding"};
+  return names.contains(arg);
+}
+
+std::string requireValue(int& i, int argc, char** argv, std::string_view flag) {
+  if (i + 1 >= argc) {
+    throw std::runtime_error(std::string(flag) + " requires a value");
+  }
+  ++i;
+  return argv[i];
+}
+
+}  // namespace
+
+Options parseArgs(int argc, char** argv) {
+  Options options;
+  for (int i = 1; i < argc; ++i) {
+    const std::string_view arg(argv[i]);
+    if (arg == "--help" || arg == "-h") options.help = true;
+    else if (arg == "--extract") options.extract = true;
+    else if (arg == "--apply") options.apply = true;
+    else if (arg == "--recursive") options.recursive = true;
+    else if (arg == "--align-faces") options.alignFaces = true;
+    else if (arg == "--deduplicate") options.deduplicate = true;
+    else if (arg == "--sidecar") options.sidecar = true;
+    else if (arg == "--backup") options.backup = true;
+    else if (arg == "--force") options.force = true;
+    else if (arg == "--debug") options.debug = true;
+    else if (arg == "--verbose") options.verbose = true;
+    else if (arg == "--input") options.input = requireValue(i, argc, argv, arg);
+    else if (arg == "--image") options.image = requireValue(i, argc, argv, arg);
+    else if (arg == "--known") options.known = requireValue(i, argc, argv, arg);
+    else if (arg == "--output") options.output = requireValue(i, argc, argv, arg);
+    else if (arg == "--detector-model") options.detectorModel = requireValue(i, argc, argv, arg);
+    else if (arg == "--recognizer-model") options.recognizerModel = requireValue(i, argc, argv, arg);
+    else if (arg == "--backend") options.backend = requireValue(i, argc, argv, arg);
+    else if (arg == "--cache") options.cache = requireValue(i, argc, argv, arg);
+    else if (arg == "--min-face-size") options.minFaceSize = std::stoi(requireValue(i, argc, argv, arg));
+    else if (arg == "--similarity-threshold") options.similarityThreshold = std::stod(requireValue(i, argc, argv, arg));
+    else if (arg == "--padding") options.padding = std::stod(requireValue(i, argc, argv, arg));
+    else if (needsValue(arg)) throw std::runtime_error(std::string(arg) + " requires a value");
+    else throw std::runtime_error("unknown argument: " + std::string(arg));
+  }
+
+  if (options.help) return options;
+  if (options.known.empty()) throw std::runtime_error("--known is required");
+  if (options.extract && options.input.empty()) throw std::runtime_error("--extract requires --input");
+  if (!options.extract && options.image.empty()) throw std::runtime_error("tag workflow requires --image");
+  if (options.apply && !options.sidecar && options.output.empty()) {
+    throw std::runtime_error("--apply requires --output unless --sidecar is used");
+  }
+  if (options.padding < 0.0) throw std::runtime_error("--padding must be non-negative");
+  if (options.minFaceSize < 1) throw std::runtime_error("--min-face-size must be positive");
+  return options;
+}
+
+std::string usage() {
+  return R"(facerec - local-first face extraction and tagging
+
+Usage:
+  facerec --extract --input ./photos --known ./known-faces [--recursive]
+  facerec --known ./known-faces --image ./photo.jpg
+  facerec --apply --known ./known-faces --image ./photo.jpg --output ./photo-tagged.jpg
+
+Important flags:
+  --detector-model PATH       YuNet/SCRFD/RetinaFace ONNX model path
+  --recognizer-model PATH     SFace/ArcFace/MobileFaceNet ONNX model path
+  --similarity-threshold N    default 0.65
+  --padding N                 crop padding fraction, default 0.25
+  --sidecar                   write XMP sidecar in apply mode
+  --backup                    keep a backup before modifying files
+  --force                     allow overwriting output files
+)";
+}
+
+}  // namespace facerec::cli
