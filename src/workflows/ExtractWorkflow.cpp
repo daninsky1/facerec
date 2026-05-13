@@ -66,7 +66,7 @@ int runExtract(const cli::Options& options) {
     throw std::runtime_error("only --backend cpu is supported in this version");
   }
   utils::ensureDirectory(options.known);
-  image::ImageSource source(options.input, options.recursive);
+  image::ImageSource source(options.input, true);
   const auto imagePaths = source.images();
   face::OpenCvFaceDetector detector(options.detectorModel);
   face::OpenCvFaceRecognizer recognizer(options.recognizerModel);
@@ -84,7 +84,7 @@ int runExtract(const cli::Options& options) {
     auto faces = detector.detect(imagePath, options.minFaceSize);
     for (size_t i = 0; i < faces.size(); ++i) {
       const auto crop = faces[i].boxPixels.padded(options.padding, size);
-      auto embedding = recognizer.embedFace(imagePath, crop, options.alignFaces);
+      auto embedding = recognizer.embedDetectedFace(imagePath, faces[i]);
       if (embedding.values.empty()) {
         ++facesSkipped;
         continue;

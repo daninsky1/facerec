@@ -98,6 +98,25 @@ void testExtractRejectsApply() {
   require(rejected, "extract should reject apply");
 }
 
+void testExtractAcceptsPathValue() {
+  std::vector<const char*> argv = {
+      "facerec", "--extract", "photos", "--known", "known"};
+  const auto options = facerec::cli::parseArgs(static_cast<int>(argv.size()),
+                                               const_cast<char**>(argv.data()));
+  require(options.extract, "extract mode should be enabled");
+  require(options.input == "photos", "extract path should come from --extract value");
+}
+
+void testTagInputAndDefaultOutput() {
+  std::vector<const char*> argv = {
+      "facerec", "--known", "known", "--input", "photo.jpg"};
+  const auto options = facerec::cli::parseArgs(static_cast<int>(argv.size()),
+                                               const_cast<char**>(argv.data()));
+  require(!options.extract, "tag mode should not be extract");
+  require(options.input == "photo.jpg", "tag input should be set");
+  require(options.output == "photo-output.jpg", "default file output");
+}
+
 }  // namespace
 
 int main() {
@@ -109,6 +128,8 @@ int main() {
     testCosineSimilarity();
     testMwgCoordinateConversion();
     testExtractRejectsApply();
+    testExtractAcceptsPathValue();
+    testTagInputAndDefaultOutput();
   } catch (const std::exception& ex) {
     std::cerr << "test failed: " << ex.what() << '\n';
     return 1;

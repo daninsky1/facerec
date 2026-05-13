@@ -2,8 +2,8 @@
 
 `facerec` is a local-first C++20 CLI for face extraction and tagging. It has two workflows:
 
-- `--extract`: scan image directories, detect faces, crop them, cluster similar unknown faces, and write folders under `known-faces/`.
-- tag/apply: load each `known-faces/<person name>/` directory as a person, detect faces in one image, print matches, and optionally write MWG face-region XMP metadata.
+- `--extract PATH`: scan an image or directory, detect faces, crop them, cluster similar unknown faces, and write folders under `known-faces/`.
+- tag/apply: load each `known-faces/<person name>/` directory as a person, detect faces in one image or directory, print matches, and optionally write MWG face-region XMP metadata.
 
 No cloud APIs are used. The face backend is isolated behind `FaceDetector` and `FaceRecognizer` so YuNet/SCRFD/RetinaFace and SFace/ArcFace/MobileFaceNet implementations can be swapped in.
 
@@ -25,10 +25,8 @@ cmake --build build
 ## Extract
 
 ```bash
-./build/facerec --extract \
-  --input ./photos \
+./build/facerec --extract ./photos \
   --known ./known-faces \
-  --recursive \
   --detector-model ./models/yunet.onnx \
   --recognizer-model ./models/sface.onnx
 ```
@@ -44,7 +42,7 @@ known-faces/
   manifest.json
 ```
 
-Input files are sorted before processing, clusters are named deterministically, and original photos are not modified. Users can manually rename cluster directories, for example `unknown-person-0001` to `Daniel Silva dos Santos`; the tag workflow uses the subdirectory name as the person name.
+Input files are traversed recursively and sorted before processing, clusters are named deterministically, and original photos are not modified. Users can manually rename cluster directories, for example `unknown-person-0001` to `Daniel Silva dos Santos`; the tag workflow uses the subdirectory name as the person name.
 
 `manifest.json` records source image path, crop path, cluster directory, pixel and normalized boxes, cluster representative similarity, model names/hashes, preprocessing version, timestamp, alignment flag, and padding.
 
@@ -53,7 +51,7 @@ Input files are sorted before processing, clusters are named deterministically, 
 ```bash
 ./build/facerec \
   --known ./known-faces \
-  --image ./photo.jpg \
+  --input ./photo.jpg \
   --detector-model ./models/yunet.onnx \
   --recognizer-model ./models/sface.onnx
 ```
@@ -74,18 +72,19 @@ Faces detected: 3
 ```bash
 ./build/facerec --apply \
   --known ./known-faces \
-  --image ./photo.jpg \
-  --output ./photo-tagged.jpg \
+  --input ./photo.jpg \
   --detector-model ./models/yunet.onnx \
   --recognizer-model ./models/sface.onnx
 ```
+
+If `--output` is omitted, the default is the input name with `-output` appended, for example `photo-output.jpg` or `photos-output/`. Directory inputs are traversed recursively and output files preserve their relative paths under the output directory.
 
 Sidecar mode writes `photo.xmp` instead of modifying image metadata:
 
 ```bash
 ./build/facerec --apply --sidecar --force \
   --known ./known-faces \
-  --image ./photo.jpg
+  --input ./photo.jpg
 ```
 
 MWG/XMP `mwg-rs:Area` stores normalized center-based `x`/`y` plus `w`/`h`. The CLI report and manifest store normalized rectangle coordinates as top-left `x`/`y` plus `w`/`h`; conversion is covered by tests. Embeddings are never written into image metadata.
@@ -106,4 +105,3 @@ This first implementation provides the CLI, filesystem safety, deterministic clu
 - DBSCAN/HDBSCAN clustering.
 - Contact sheet generation.
 - GUI review tool.
-- Batch tagging for entire directories.

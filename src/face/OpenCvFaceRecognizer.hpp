@@ -10,6 +10,8 @@ class OpenCvFaceRecognizer final : public FaceRecognizer {
   FaceEmbedding embedFace(const std::filesystem::path& imagePath,
                           const BoundingBox& faceBox,
                           bool alignFaces) override;
+  FaceEmbedding embedDetectedFace(const std::filesystem::path& imagePath,
+                                  const DetectedFace& face);
   std::string modelName() const override;
   std::string modelHash() const override;
   std::string preprocessingVersion() const override;

@@ -39,6 +39,7 @@ std::vector<std::filesystem::path> listImages(const std::filesystem::path& root,
 }
 
 void ensureDirectory(const std::filesystem::path& path) {
+  if (path.empty()) return;
   std::error_code ec;
   std::filesystem::create_directories(path, ec);
   if (ec) throw std::runtime_error("failed to create directory " + path.string() + ": " + ec.message());

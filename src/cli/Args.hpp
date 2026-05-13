@@ -19,7 +19,6 @@ struct Options {
   bool verbose = false;
 
   std::filesystem::path input;
-  std::filesystem::path image;
   std::filesystem::path known;
   std::filesystem::path output;
   std::filesystem::path detectorModel;
@@ -34,5 +33,6 @@ struct Options {
 
 Options parseArgs(int argc, char** argv);
 std::string usage();
+std::filesystem::path defaultOutputPath(const std::filesystem::path& input);
 
 }  // namespace facerec::cli

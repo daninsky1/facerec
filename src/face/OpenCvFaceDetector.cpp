@@ -51,7 +51,12 @@ std::vector<DetectedFace> OpenCvFaceDetector::detect(const std::filesystem::path
       const double w = row[2] / scale;
       const double h = row[3] / scale;
       if (w < minFaceSize || h < minFaceSize) continue;
-      faces.push_back({{x, y, w, h}, row[14], {}});
+      std::vector<double> landmarks;
+      landmarks.reserve(10);
+      for (int j = 4; j < 14; ++j) {
+        landmarks.push_back(row[j] / scale);
+      }
+      faces.push_back({{x, y, w, h}, row[14], std::move(landmarks)});
     }
     return faces;
   }
